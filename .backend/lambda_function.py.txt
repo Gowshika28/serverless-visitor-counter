@@ -1,0 +1,36 @@
+import json
+import boto3
+
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('visitor_counter')
+
+def lambda_handler(event, context):
+    try:
+        response = table.update_item(
+            Key={'id': 'visitor_count'},
+            UpdateExpression="SET visitCount = if_not_exists(visitCount, :start) + :inc",
+            ExpressionAttributeValues={
+                ':inc': 1,
+                ':start': 0
+            },
+            ReturnValues="UPDATED_NEW"
+        )
+
+        count = int(response['Attributes']['visitCount'])
+
+        return {
+            'statusCode': 200,
+            'headers': {
+                'Access-Control-Allow-Origin': '*'
+            },
+            'body': json.dumps(count)
+        }
+
+    except Exception as e:
+        return {
+            'statusCode': 500,
+            'headers': {
+                'Access-Control-Allow-Origin': '*'
+            },
+            'body': json.dumps(str(e))
+        }
